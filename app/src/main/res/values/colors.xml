@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base Colors -->
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- New Brand Identity (from Logo) -->
+    <color name="primary_blue">#1E3A8A</color>
+    <color name="primary_dark">#162D61</color>
+    <color name="secondary_blue">#4FC3F7</color>
+    <color name="accent_gold">#FFB347</color>
+    <color name="background_light">#F0F8FF</color>
+    <color name="surface_gray">#F5F5F5</color>
+    <color name="text_main">#1E3A8A</color>
+    <color name="text_sub">#4B5563</color>
+</resources>

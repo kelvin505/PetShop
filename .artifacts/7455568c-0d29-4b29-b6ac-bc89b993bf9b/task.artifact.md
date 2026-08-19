@@ -1,0 +1,5 @@
+- [x] Atualizar `Horario.java` com contagem de vagas
+- [x] Implementar strings de cancelamento em `strings.xml`
+- [x] Atualizar consulta de vagas em `AgendamentoActivity.java`
+- [x] Implementar lógica de cancelamento em `HistoricoAgendamentosFragment.java`
+- [x] Testar fluxo de cancelamento e atualização de vagas
