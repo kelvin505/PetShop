@@ -54,6 +54,18 @@
             android:theme="@style/Theme.PetShop.NoActionBar"
             android:parentActivityName=".MainActivity" />
         <activity
+            android:name=".Admin.AdminActivity"
+            android:exported="false"
+            android:label="Painel Admin"
+            android:theme="@style/Theme.PetShop.NoActionBar"
+            android:parentActivityName=".MainActivity" />
+        <activity
+            android:name=".Admin.ManageUsersActivity"
+            android:exported="false"
+            android:label="Gerenciar Usuários"
+            android:theme="@style/Theme.PetShop.NoActionBar"
+            android:parentActivityName=".Admin.AdminActivity" />
+        <activity
             android:name=".Splash"
             android:exported="true"
             android:theme="@style/Theme.PetShop.Splash"

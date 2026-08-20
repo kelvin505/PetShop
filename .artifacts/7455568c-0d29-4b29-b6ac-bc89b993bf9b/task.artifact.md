@@ -1,5 +1,4 @@
-- [x] Atualizar `Horario.java` com contagem de vagas
-- [x] Implementar strings de cancelamento em `strings.xml`
-- [x] Atualizar consulta de vagas em `AgendamentoActivity.java`
-- [x] Implementar lógica de cancelamento em `HistoricoAgendamentosFragment.java`
-- [x] Testar fluxo de cancelamento e atualização de vagas
+- [x] Restaurar layout de data única em `activity_admin.xml`
+- [x] Implementar seletor de data e salvamento individual em `AdminActivity.java`
+- [x] Remover arquivo `item_admin_day.xml`
+- [x] Verificar consistência no calendário do cliente

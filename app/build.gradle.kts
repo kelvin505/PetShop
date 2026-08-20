@@ -51,4 +51,5 @@ dependencies {
     androidTestImplementation(libs.ext.junit)
     implementation ("mysql:mysql-connector-java:5.1.49")
     implementation ("org.mindrot:jbcrypt:0.4")
+    implementation ("com.github.prolificinteractive:material-calendarview:1.4.3")
 }

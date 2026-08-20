@@ -84,12 +84,14 @@ public class Login extends AppCompatActivity {
                         // Login com sucesso
                         String nomeUsuario = resultSet.getString("nome");
                         int idUsuario = resultSet.getInt("id_usuario");
+                        int nivel = resultSet.getInt("nivel"); // Recuperar nível do banco
 
                         // Salvar dados do usuário
                         SharedPreferences preferences = getSharedPreferences("user_prefs", MODE_PRIVATE);
                         SharedPreferences.Editor editor = preferences.edit();
                         editor.putInt("id_usuario", idUsuario);
                         editor.putString("nome_usuario", nomeUsuario);
+                        editor.putInt("user_level", nivel); // Salvar nível localmente
                         editor.putString("last_email", email); // Lembrar e-mail para a próxima vez
                         editor.apply();
 

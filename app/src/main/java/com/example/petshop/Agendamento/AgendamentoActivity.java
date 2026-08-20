@@ -2,22 +2,36 @@ package com.example.petshop.Agendamento;
 
 import android.app.DatePickerDialog;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
+import android.content.res.Resources;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.MenuItem;
+import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.petshop.ConexaoMySQL;
+import com.example.petshop.R;
 import com.example.petshop.databinding.ActivityAgendamentoBinding;
 import com.example.petshop.ui.PetsList.Pet;
+import com.prolificinteractive.materialcalendarview.CalendarDay;
+import com.prolificinteractive.materialcalendarview.DayViewDecorator;
+import com.prolificinteractive.materialcalendarview.DayViewFacade;
+import com.prolificinteractive.materialcalendarview.MaterialCalendarView;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -25,11 +39,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-
-import android.content.res.Configuration;
-import android.content.res.Resources;
 
 public class AgendamentoActivity extends AppCompatActivity {
 
@@ -37,6 +50,8 @@ public class AgendamentoActivity extends AppCompatActivity {
     private List<Pet> petList = new ArrayList<>();
     private List<String> petNames = new ArrayList<>();
     private List<Horario> slotList = new ArrayList<>();
+    private HashSet<CalendarDay> diasDisponiveis = new HashSet<>();
+    private HashSet<CalendarDay> diasIndisponiveis = new HashSet<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -72,23 +87,97 @@ public class AgendamentoActivity extends AppCompatActivity {
                 calendar.get(Calendar.DAY_OF_MONTH));
         binding.etDate.setText(dataHoje);
 
-        binding.tilDate.setEndIconOnClickListener(v -> {
-            int year = calendar.get(Calendar.YEAR);
-            int month = calendar.get(Calendar.MONTH);
-            int day = calendar.get(Calendar.DAY_OF_MONTH);
+        binding.tilDate.setEndIconOnClickListener(v -> mostrarCalendarioColorido());
 
-            DatePickerDialog datePickerDialog = new DatePickerDialog(this, (view, y, m, d) -> {
-                String selectedDate = String.format(Locale.getDefault(), "%04d-%02d-%02d", y, m + 1, d);
-                binding.etDate.setText(selectedDate);
-                carregarHorariosDisponiveis(selectedDate);
-            }, year, month, day);
-            datePickerDialog.show();
-        });
-
+        carregarStatusCalendario();
         carregarPets();
         carregarHorariosDisponiveis(dataHoje);
 
         binding.btnConfirmSchedule.setOnClickListener(v -> confirmarAgendamento());
+    }
+
+    private void carregarStatusCalendario() {
+        Connection conexao = ConexaoMySQL.conectar();
+        if (conexao != null) {
+            try {
+                // Carregar Regras (Controle Calendário)
+                String sql = "SELECT data, possui_atendimento FROM controle_calendario";
+                PreparedStatement ps = conexao.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery();
+                diasDisponiveis.clear();
+                diasIndisponiveis.clear();
+                while (rs.next()) {
+                    java.sql.Date date = rs.getDate("data");
+                    boolean possui = rs.getBoolean("possui_atendimento");
+                    Calendar cal = Calendar.getInstance(); 
+                    cal.setTime(date);
+                    CalendarDay day = CalendarDay.from(cal);
+                    if (possui) diasDisponiveis.add(day);
+                    else diasIndisponiveis.add(day);
+                }
+                rs.close(); ps.close();
+                ConexaoMySQL.fecharConexao(conexao);
+            } catch (SQLException e) { e.printStackTrace(); }
+        }
+    }
+
+    private void mostrarCalendarioColorido() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        View view = getLayoutInflater().inflate(R.layout.dialog_calendario, null);
+        MaterialCalendarView calendarView = view.findViewById(R.id.calendarViewDialog);
+
+        // Decorator dinâmico para pintar todos os dias baseando-se na semana + exceções
+        calendarView.addDecorator(new DayViewDecorator() {
+            @Override
+            public boolean shouldDecorate(CalendarDay day) { return true; }
+
+            @Override
+            public void decorate(DayViewFacade view) {
+                // Deixamos vazio aqui e usamos decorators específicos para cores para não sobrepor
+            }
+        });
+
+        // Decorator para dias DISPONÍVEIS (Verde)
+        calendarView.addDecorator(new DayViewDecorator() {
+            @Override
+            public boolean shouldDecorate(CalendarDay day) {
+                return diasDisponiveis.contains(day);
+            }
+            @Override
+            public void decorate(DayViewFacade view) {
+                view.setBackgroundDrawable(ContextCompat.getDrawable(AgendamentoActivity.this, R.drawable.bg_circle_green));
+            }
+        });
+
+        // Decorator para dias INDISPONÍVEIS (Vermelho)
+        calendarView.addDecorator(new DayViewDecorator() {
+            @Override
+            public boolean shouldDecorate(CalendarDay day) {
+                return diasIndisponiveis.contains(day);
+            }
+            @Override
+            public void decorate(DayViewFacade view) {
+                view.setBackgroundDrawable(ContextCompat.getDrawable(AgendamentoActivity.this, R.drawable.bg_circle_red));
+            }
+        });
+
+        builder.setView(view);
+        AlertDialog dialog = builder.create();
+
+        calendarView.setOnDateChangedListener((widget, date, selected) -> {
+            // Validar se o dia clicado é disponível
+            if (diasIndisponiveis.contains(date)) {
+                Toast.makeText(this, "O Pet Shop não funciona nesta data", Toast.LENGTH_SHORT).show();
+            } else {
+                String selectedDate = String.format(Locale.getDefault(), "%04d-%02d-%02d", 
+                        date.getYear(), date.getMonth() + 1, date.getDay());
+                binding.etDate.setText(selectedDate);
+                carregarHorariosDisponiveis(selectedDate);
+                dialog.dismiss();
+            }
+        });
+
+        dialog.show();
     }
 
     private void carregarPets() {

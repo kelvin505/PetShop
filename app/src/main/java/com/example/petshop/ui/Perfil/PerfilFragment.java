@@ -17,6 +17,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.fragment.app.Fragment;
 
+import com.example.petshop.Admin.AdminActivity;
 import com.example.petshop.ConexaoMySQL;
 import com.example.petshop.Login.Login;
 import com.example.petshop.R;
@@ -50,6 +51,17 @@ public class PerfilFragment extends Fragment {
         if (idUsuario != -1) {
             carregarDadosUsuario();
         }
+
+        // Verificar nível para mostrar botão de Admin
+        int nivel = preferences.getInt("user_level", 1);
+        if (nivel == 2) {
+            binding.btnAdminPanel.setVisibility(View.VISIBLE);
+        }
+
+        binding.btnAdminPanel.setOnClickListener(v -> {
+            Intent intent = new Intent(requireContext(), AdminActivity.class);
+            startActivity(intent);
+        });
 
         binding.btnSaveProfile.setOnClickListener(v -> atualizarDados());
         binding.btnLogout.setOnClickListener(v -> logout());

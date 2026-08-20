@@ -97,6 +97,16 @@
                         android:text="@string/btn_save_changes" />
 
                     <Button
+                        android:id="@+id/btnAdminPanel"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Painel do Administrador"
+                        android:visibility="gone"
+                        app:icon="@drawable/ic_settings_black_24dp" />
+
+                    <Button
                         android:id="@+id/btnLogout"
                         style="@style/Widget.MaterialComponents.Button.TextButton"
                         android:layout_width="match_parent"
