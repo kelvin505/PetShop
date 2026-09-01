@@ -165,15 +165,16 @@ public class AgendamentoActivity extends AppCompatActivity {
         AlertDialog dialog = builder.create();
 
         calendarView.setOnDateChangedListener((widget, date, selected) -> {
-            // Validar se o dia clicado é disponível
-            if (diasIndisponiveis.contains(date)) {
-                Toast.makeText(this, "O Pet Shop não funciona nesta data", Toast.LENGTH_SHORT).show();
-            } else {
+            // Validar se o dia clicado é disponível (Verde)
+            if (diasDisponiveis.contains(date)) {
                 String selectedDate = String.format(Locale.getDefault(), "%04d-%02d-%02d", 
                         date.getYear(), date.getMonth() + 1, date.getDay());
                 binding.etDate.setText(selectedDate);
                 carregarHorariosDisponiveis(selectedDate);
                 dialog.dismiss();
+            } else {
+                // Se não estiver na lista de dias verdes, bloqueia o agendamento
+                Toast.makeText(this, "O Pet Shop não funciona nesta data", Toast.LENGTH_SHORT).show();
             }
         });
 
