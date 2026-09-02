@@ -73,11 +73,11 @@ public class DashboardFragment extends Fragment {
 
         Connection conexao = ConexaoMySQL.conectar();
         if (conexao != null) {
-            String sql = "SELECT a.*, p.nome as nome_pet, h.horario as texto_horario FROM agendamentos a " +
-                         "JOIN pets p ON a.id_pet = p.id_pet " +
+            String sql = "SELECT a.*, s.nome_servico as nome_servico, h.horario as texto_horario FROM tb_agendas a " +
+                         "JOIN tb_servicos s ON a.id_servico = s.id_servico " +
                          "JOIN horarios_disponiveis h ON a.id_horario = h.id_horario " +
-                         "WHERE p.id_usuario = ? AND a.data_agendamento >= CURDATE() AND a.status = 'Pendente' " +
-                         "ORDER BY a.data_agendamento ASC, h.horario ASC LIMIT 1";
+                         "WHERE a.id_cliente = ? AND a.data_aula >= CURDATE() AND a.status_agenda = 'Pendente' " +
+                         "ORDER BY a.data_aula ASC, h.horario ASC LIMIT 1";
             try {
                 PreparedStatement ps = conexao.prepareStatement(sql);
                 ps.setInt(1, idUsuario);
@@ -90,8 +90,7 @@ public class DashboardFragment extends Fragment {
                         textoHorario = textoHorario.substring(0, 5);
                     }
 
-                    String info = rs.getString("servico") + " com " + rs.getString("nome_pet") + 
-                                  " às " + textoHorario;
+                    String info = rs.getString("nome_servico") + " às " + textoHorario;
                     binding.tvNextAppointmentInfo.setText(info);
                 } else {
                     binding.tvNextAppointmentInfo.setText(R.string.no_appointments);

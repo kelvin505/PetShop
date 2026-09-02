@@ -23,6 +23,8 @@ import com.example.petshop.Login.Login;
 import com.example.petshop.R;
 import com.example.petshop.databinding.FragmentPerfilBinding;
 
+import org.mindrot.jbcrypt.BCrypt;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -131,22 +133,27 @@ public class PerfilFragment extends Fragment {
         if (conexao != null) {
             try {
                 // Verificar senha atual
-                String sqlCheck = "SELECT senha FROM usuarios WHERE id_usuario = ?";
+                String sqlCheck = "SELECT senha FROM tb_clientes WHERE id_cliente = ?";
                 PreparedStatement psCheck = conexao.prepareStatement(sqlCheck);
                 psCheck.setInt(1, idUsuario);
                 ResultSet rs = psCheck.executeQuery();
 
-                if (rs.next() && Objects.equals(rs.getString("senha"), currentPass)) {
-                    // Atualizar para nova senha
-                    String sqlUpdate = "UPDATE usuarios SET senha = ? WHERE id_usuario = ?";
-                    PreparedStatement psUpdate = conexao.prepareStatement(sqlUpdate);
-                    psUpdate.setString(1, newPass);
-                    psUpdate.setInt(2, idUsuario);
-                    psUpdate.executeUpdate();
-                    Toast.makeText(requireContext(), R.string.password_change_success, Toast.LENGTH_SHORT).show();
-                    psUpdate.close();
-                } else {
-                    Toast.makeText(requireContext(), R.string.password_incorrect, Toast.LENGTH_SHORT).show();
+                if (rs.next()) {
+                    String senhaHashed = rs.getString("senha");
+                    // Verificar usando BCrypt (se o banco estiver usando BCrypt)
+                    if (BCrypt.checkpw(currentPass, senhaHashed)) {
+                        // Atualizar para nova senha (Hashed)
+                        String novaSenhaHashed = BCrypt.hashpw(newPass, BCrypt.gensalt());
+                        String sqlUpdate = "UPDATE tb_clientes SET senha = ? WHERE id_cliente = ?";
+                        PreparedStatement psUpdate = conexao.prepareStatement(sqlUpdate);
+                        psUpdate.setString(1, novaSenhaHashed);
+                        psUpdate.setInt(2, idUsuario);
+                        psUpdate.executeUpdate();
+                        Toast.makeText(requireContext(), R.string.password_change_success, Toast.LENGTH_SHORT).show();
+                        psUpdate.close();
+                    } else {
+                        Toast.makeText(requireContext(), R.string.password_incorrect, Toast.LENGTH_SHORT).show();
+                    }
                 }
 
                 rs.close();
@@ -161,15 +168,15 @@ public class PerfilFragment extends Fragment {
     private void carregarDadosUsuario() {
         Connection conexao = ConexaoMySQL.conectar();
         if (conexao != null) {
-            String sql = "SELECT * FROM usuarios WHERE id_usuario = ?";
+            String sql = "SELECT * FROM tb_clientes WHERE id_cliente = ?";
             try {
                 PreparedStatement preparedStatement = conexao.prepareStatement(sql);
                 preparedStatement.setInt(1, idUsuario);
                 ResultSet resultSet = preparedStatement.executeQuery();
 
                 if (resultSet.next()) {
-                    binding.etProfileName.setText(resultSet.getString("nome"));
-                    binding.etProfileEmail.setText(resultSet.getString("email"));
+                    binding.etProfileName.setText(resultSet.getString("nome_cliente"));
+                    binding.etProfileEmail.setText(resultSet.getString("email_cliente"));
                     binding.etProfilePhone.setText(resultSet.getString("telefone"));
                 }
 
@@ -193,7 +200,7 @@ public class PerfilFragment extends Fragment {
 
         Connection conexao = ConexaoMySQL.conectar();
         if (conexao != null) {
-            String sql = "UPDATE usuarios SET nome = ?, telefone = ? WHERE id_usuario = ?";
+            String sql = "UPDATE tb_clientes SET nome_cliente = ?, telefone = ? WHERE id_cliente = ?";
             try {
                 PreparedStatement preparedStatement = conexao.prepareStatement(sql);
                 preparedStatement.setString(1, nome);

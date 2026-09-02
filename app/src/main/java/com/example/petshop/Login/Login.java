@@ -69,7 +69,7 @@ public class Login extends AppCompatActivity {
 
         Connection conexao = ConexaoMySQL.conectar();
         if (conexao != null) {
-            String sql = "SELECT * FROM usuarios WHERE email = ?";
+            String sql = "SELECT * FROM tb_clientes WHERE email_cliente = ?";
             try {
                 PreparedStatement preparedStatement = conexao.prepareStatement(sql);
                 preparedStatement.setString(1, email);
@@ -82,8 +82,8 @@ public class Login extends AppCompatActivity {
                     // Verificar a senha usando BCrypt
                     if (BCrypt.checkpw(senha, senhaHashed)) {
                         // Login com sucesso
-                        String nomeUsuario = resultSet.getString("nome");
-                        int idUsuario = resultSet.getInt("id_usuario");
+                        String nomeUsuario = resultSet.getString("nome_cliente");
+                        int idUsuario = resultSet.getInt("id_cliente");
                         int nivel = resultSet.getInt("nivel"); // Recuperar nível do banco
 
                         // Salvar dados do usuário

@@ -7,7 +7,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class ConexaoMySQL {
-    private static final String URL = "jdbc:mysql://192.168.56.1:3307/DBPet_shop";
+    private static final String URL = "jdbc:mysql://10.0.2.2:3307/salao_de_beleza";
     private static final String USUARIO = "senac"; //super usuario do banco de dados
     private static final String SENHA = "123";
 

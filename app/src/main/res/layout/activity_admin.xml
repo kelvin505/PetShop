@@ -47,11 +47,11 @@
                 android:text="Gerenciar Usuários / Admins"
                 android:layout_marginBottom="24dp" />
 
-            <!-- Seção de Atendimento (Por Data) -->
+            <!-- Card Unificado de Agenda -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Configurar Atendimento por Data"
+                android:text="Configurar Agenda (Data e Hora)"
                 android:textStyle="bold"
                 android:textColor="@color/primary_blue" />
 
@@ -68,6 +68,7 @@
                     android:orientation="vertical"
                     android:padding="16dp">
 
+                    <!-- Seleção de Data -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilAdminDate"
                         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
@@ -90,26 +91,76 @@
                         android:id="@+id/switchHasAtendimento"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="Haverá atendimento nesta data?"
+                        android:layout_marginTop="12dp"
+                        android:text="Haverá atendimento neste dia?"
                         android:checked="true" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="16dp"
+                        android:background="#DDDDDD" />
+
+                    <!-- Cadastro de Horário para o Dia -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Adicionar Horário para este dia:"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:hint="Hora (ex: 09:00)">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etAdminTime"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="time" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="0.6"
+                            android:hint="Vagas">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etAdminVagas"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="number" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                    </LinearLayout>
 
                     <Button
                         android:id="@+id/btnSaveCalendar"
-                        style="@style/Widget.MaterialComponents.Button.TextButton"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="end"
-                        android:text="Salvar Regra" />
+                        android:layout_marginTop="16dp"
+                        android:text="Salvar Horário no Dia" />
+
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Seção de Horários (Vagas) -->
+            <!-- Lista de Horários Ativos do Dia -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
-                android:text="Configurar Vagas por Horário"
+                android:text="Horários configurados para este dia:"
                 android:textStyle="bold"
                 android:textColor="@color/primary_blue" />
 
@@ -117,50 +168,20 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
+                android:layout_marginBottom="32dp"
                 app:cardCornerRadius="12dp"
                 app:cardElevation="2dp">
 
-                <LinearLayout
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvTimeLinks"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="8dp"
+                    android:nestedScrollingEnabled="false"
+                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                    tools:itemCount="3"
+                    tools:listitem="@layout/item_time_link_delete" />
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:hint="Horário (ex: 08:00)">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etAdminTime"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="time" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:hint="Limite de Vagas">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etAdminVagas"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="number" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <Button
-                        android:id="@+id/btnSaveTimeSlot"
-                        style="@style/Widget.MaterialComponents.Button.TextButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="end"
-                        android:text="Salvar Horário" />
-                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>

@@ -10,7 +10,7 @@
             android:title="@string/menu_Dashboard" />
         <item
             android:id="@+id/nav_pets"
-            android:icon="@drawable/ic_pets"
+            android:icon="@drawable/ic_scissors"
             android:title="@string/menu_pets" />
         <item
             android:id="@+id/nav_historico"

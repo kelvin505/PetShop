@@ -56,7 +56,7 @@ public class Cadastro extends AppCompatActivity {
 
         Connection conexao = ConexaoMySQL.conectar();
         if (conexao != null) {
-            String sql = "INSERT INTO usuarios (nome, email, senha, telefone) VALUES (?, ?, ?, ?)";
+            String sql = "INSERT INTO tb_clientes (nome_cliente, email_cliente, senha, telefone) VALUES (?, ?, ?, ?)";
             try {
                 // Criptografar a senha com BCrypt
                 String senhaCriptografada = BCrypt.hashpw(senha, BCrypt.gensalt());

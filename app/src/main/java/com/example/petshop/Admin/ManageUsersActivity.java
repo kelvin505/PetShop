@@ -63,16 +63,16 @@ public class ManageUsersActivity extends AppCompatActivity {
     private void carregarUsuarios() {
         Connection conexao = ConexaoMySQL.conectar();
         if (conexao != null) {
-            String sql = "SELECT * FROM usuarios ORDER BY nome ASC";
+            String sql = "SELECT * FROM tb_clientes ORDER BY nome_cliente ASC";
             try {
                 PreparedStatement ps = conexao.prepareStatement(sql);
                 ResultSet rs = ps.executeQuery();
                 userList.clear();
                 while (rs.next()) {
                     userList.add(new User(
-                            rs.getInt("id_usuario"),
-                            rs.getString("nome"),
-                            rs.getString("email"),
+                            rs.getInt("id_cliente"),
+                            rs.getString("nome_cliente"),
+                            rs.getString("email_cliente"),
                             rs.getString("telefone"),
                             rs.getInt("nivel")
                     ));
@@ -94,7 +94,7 @@ public class ManageUsersActivity extends AppCompatActivity {
 
         Connection conexao = ConexaoMySQL.conectar();
         if (conexao != null) {
-            String sql = "UPDATE usuarios SET nivel = ? WHERE id_usuario = ?";
+            String sql = "UPDATE tb_clientes SET nivel = ? WHERE id_cliente = ?";
             try {
                 PreparedStatement ps = conexao.prepareStatement(sql);
                 ps.setInt(1, novoNivel);

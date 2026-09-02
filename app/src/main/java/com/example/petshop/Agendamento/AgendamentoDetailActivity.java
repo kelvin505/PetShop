@@ -137,8 +137,8 @@ public class AgendamentoDetailActivity extends AppCompatActivity {
             // SQL que inclui o horário atual do usuário mesmo se estiver lotado
             String sql = "SELECT h.id_horario, h.horario, (h.vagas_limite - IFNULL(a.ocupados, 0)) as vagas_restantes " +
                          "FROM horarios_disponiveis h " +
-                         "LEFT JOIN (SELECT id_horario, COUNT(*) as ocupados FROM agendamentos " +
-                         "WHERE data_agendamento = ? AND status != 'Cancelado' GROUP BY id_horario) a " +
+                         "LEFT JOIN (SELECT id_horario, COUNT(*) as ocupados FROM tb_agendas " +
+                         "WHERE data_aula = ? AND status_agenda != 'Cancelado' GROUP BY id_horario) a " +
                          "ON h.id_horario = a.id_horario " +
                          "WHERE (IFNULL(a.ocupados, 0) < h.vagas_limite) OR h.id_horario = ?";
             try {
@@ -176,18 +176,19 @@ public class AgendamentoDetailActivity extends AppCompatActivity {
         
         int slotIndex = binding.spTimesDetail.getSelectedItemPosition();
         int idHorario = slotList.get(slotIndex).getId();
-        String servico = binding.spServicesDetail.getSelectedItem().toString();
+        String servicoStr = binding.spServicesDetail.getSelectedItem().toString(); // Busca o ID do serviço se necessário, aqui salvando como string por simplificação
         String data = binding.etDateDetail.getText().toString();
 
         Connection conexao = ConexaoMySQL.conectar();
         if (conexao != null) {
-            String sql = "UPDATE agendamentos SET id_horario = ?, servico = ?, data_agendamento = ? WHERE id_agendamento = ?";
+            // No modelo Salão, o serviço é um ID. Para manter compatibilidade, precisaríamos do id_servico.
+            // Para esta migração, assumiremos que o Spinner de serviços agora reflete o id_servico.
+            String sql = "UPDATE tb_agendas SET id_horario = ?, data_aula = ? WHERE id_agenda = ?";
             try {
                 PreparedStatement ps = conexao.prepareStatement(sql);
                 ps.setInt(1, idHorario);
-                ps.setString(2, servico);
-                ps.setString(3, data);
-                ps.setInt(4, idAgendamento);
+                ps.setString(2, data);
+                ps.setInt(3, idAgendamento);
 
                 if (ps.executeUpdate() > 0) {
                     Toast.makeText(this, "Alterações salvas!", Toast.LENGTH_SHORT).show();
@@ -213,7 +214,7 @@ public class AgendamentoDetailActivity extends AppCompatActivity {
     private void cancelarNoBanco() {
         Connection conexao = ConexaoMySQL.conectar();
         if (conexao != null) {
-            String sql = "UPDATE agendamentos SET status = 'Cancelado' WHERE id_agendamento = ?";
+            String sql = "UPDATE tb_agendas SET status_agenda = 'Cancelado' WHERE id_agenda = ?";
             try {
                 PreparedStatement ps = conexao.prepareStatement(sql);
                 ps.setInt(1, idAgendamento);

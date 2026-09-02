@@ -16,8 +16,6 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.petshop.ConexaoMySQL;
-import com.example.petshop.PetDetail.PetDetailActivity;
-import com.example.petshop.PetForm.PetFormActivity;
 import com.example.petshop.R;
 import com.example.petshop.databinding.FragmentPetsListBinding;
 import com.example.petshop.databinding.ItemPetBinding;
@@ -32,8 +30,8 @@ import java.util.List;
 public class PetsListFragment extends Fragment {
 
     private FragmentPetsListBinding binding;
-    private List<Pet> petList = new ArrayList<>();
-    private PetAdapter adapter;
+    private List<Servico> serviceList = new ArrayList<>();
+    private ServicoAdapter adapter;
 
     @Nullable
     @Override
@@ -46,64 +44,47 @@ public class PetsListFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        adapter = new PetAdapter(petList);
+        adapter = new ServicoAdapter(serviceList);
         binding.rvPets.setAdapter(adapter);
 
-        binding.fabAddPet.setOnClickListener(v -> {
-            Intent intent = new Intent(requireContext(), PetFormActivity.class);
-            startActivity(intent);
-        });
+        // Ocultar botão de adicionar (Serviços são fixos pelo salão no dump SQL)
+        binding.fabAddPet.setVisibility(View.GONE);
 
-        carregarPets();
+        carregarServicos();
     }
 
     @Override
     public void onResume() {
         super.onResume();
-        carregarPets();
+        carregarServicos();
     }
 
-    private void carregarPets() {
-        petList.clear();
-        SharedPreferences preferences = requireActivity().getSharedPreferences("user_prefs", Context.MODE_PRIVATE);
-        int idUsuario = preferences.getInt("id_usuario", -1);
-
-        if (idUsuario == -1) return;
-
+    private void carregarServicos() {
+        serviceList.clear();
         Connection conexao = ConexaoMySQL.conectar();
         if (conexao != null) {
-            String sql = "SELECT * FROM pets WHERE id_usuario = ?";
+            String sql = "SELECT * FROM tb_servicos ORDER BY nome_servico ASC";
             try {
-                PreparedStatement preparedStatement = conexao.prepareStatement(sql);
-                preparedStatement.setInt(1, idUsuario);
-                ResultSet resultSet = preparedStatement.executeQuery();
+                PreparedStatement ps = conexao.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery();
 
-                while (resultSet.next()) {
-                    Pet pet = new Pet(
-                            resultSet.getInt("id_pet"),
-                            resultSet.getInt("id_usuario"),
-                            resultSet.getString("nome"),
-                            resultSet.getString("especie"),
-                            resultSet.getString("raca"),
-                            resultSet.getInt("idade")
-                    );
-                    petList.add(pet);
+                while (rs.next()) {
+                    serviceList.add(new Servico(
+                            rs.getInt("id_servico"),
+                            rs.getString("nome_servico"),
+                            rs.getString("descricao"),
+                            rs.getString("horario_inicio"),
+                            rs.getString("horario_fim")
+                    ));
                 }
 
                 adapter.notifyDataSetChanged();
+                binding.tvNoPets.setVisibility(serviceList.isEmpty() ? View.VISIBLE : View.GONE);
 
-                if (petList.isEmpty()) {
-                    binding.tvNoPets.setVisibility(View.VISIBLE);
-                } else {
-                    binding.tvNoPets.setVisibility(View.GONE);
-                }
-
-                resultSet.close();
-                preparedStatement.close();
+                rs.close(); ps.close();
                 ConexaoMySQL.fecharConexao(conexao);
-
             } catch (SQLException e) {
-                Toast.makeText(requireContext(), "Erro ao carregar pets: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(requireContext(), "Erro ao carregar serviços", Toast.LENGTH_SHORT).show();
             }
         }
     }
@@ -114,44 +95,31 @@ public class PetsListFragment extends Fragment {
         binding = null;
     }
 
-    // Adapter Interno
-    class PetAdapter extends RecyclerView.Adapter<PetAdapter.PetViewHolder> {
-
-        private List<Pet> pets;
-
-        public PetAdapter(List<Pet> pets) {
-            this.pets = pets;
-        }
+    class ServicoAdapter extends RecyclerView.Adapter<ServicoAdapter.ViewHolder> {
+        private List<Servico> list;
+        public ServicoAdapter(List<Servico> list) { this.list = list; }
 
         @NonNull
         @Override
-        public PetViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             ItemPetBinding itemBinding = ItemPetBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
-            return new PetViewHolder(itemBinding);
+            return new ViewHolder(itemBinding);
         }
 
         @Override
-        public void onBindViewHolder(@NonNull PetViewHolder holder, int position) {
-            Pet pet = pets.get(position);
-            holder.binding.tvPetName.setText(pet.getNome());
-            holder.binding.tvPetInfo.setText(pet.getEspecie() + " - " + pet.getRaca());
-
-            holder.itemView.setOnClickListener(v -> {
-                Intent intent = new Intent(requireContext(), PetDetailActivity.class);
-                intent.putExtra("id_pet", pet.getId());
-                startActivity(intent);
-            });
+        public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+            Servico s = list.get(position);
+            holder.binding.tvPetName.setText(s.getNome());
+            holder.binding.tvPetInfo.setText(s.getDescricao());
+            // Ícone já configurado no XML como tesoura
         }
 
         @Override
-        public int getItemCount() {
-            return pets.size();
-        }
+        public int getItemCount() { return list.size(); }
 
-        class PetViewHolder extends RecyclerView.ViewHolder {
+        class ViewHolder extends RecyclerView.ViewHolder {
             ItemPetBinding binding;
-
-            public PetViewHolder(ItemPetBinding binding) {
+            public ViewHolder(ItemPetBinding binding) {
                 super(binding.getRoot());
                 this.binding = binding;
             }

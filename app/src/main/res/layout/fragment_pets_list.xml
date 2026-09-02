@@ -20,7 +20,7 @@
         android:id="@+id/tvNoPets"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Você ainda não tem pets cadastrados"
+        android:text="Nenhum serviço encontrado"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

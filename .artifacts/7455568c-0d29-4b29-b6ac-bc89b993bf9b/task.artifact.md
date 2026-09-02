@@ -1,4 +1,5 @@
-- [x] Restaurar layout de data única em `activity_admin.xml`
-- [x] Implementar seletor de data e salvamento individual em `AdminActivity.java`
-- [x] Remover arquivo `item_admin_day.xml`
-- [x] Verificar consistência no calendário do cliente
+- [ ] Criar tabela `tb_horarios_por_dia` no MySQL
+- [ ] Atualizar `activity_admin.xml` com lista de horários vinculáveis
+- [ ] Implementar `TimeLinkAdapter` e carregar horários em `AdminActivity.java`
+- [ ] Atualizar `AgendamentoActivity.java` para filtrar horários por data via `tb_horarios_por_dia`
+- [ ] Testar vínculo de horários no painel administrativo

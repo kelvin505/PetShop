@@ -30,18 +30,6 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".PetForm.PetFormActivity"
-            android:exported="false"
-            android:label="Cadastro de Pet"
-            android:theme="@style/Theme.PetShop.NoActionBar"
-            android:parentActivityName=".MainActivity" />
-        <activity
-            android:name=".PetDetail.PetDetailActivity"
-            android:exported="false"
-            android:label="Detalhes do Pet"
-            android:theme="@style/Theme.PetShop.NoActionBar"
-            android:parentActivityName=".MainActivity" />
-        <activity
             android:name=".Agendamento.AgendamentoActivity"
             android:exported="false"
             android:label="Agendar Serviço"

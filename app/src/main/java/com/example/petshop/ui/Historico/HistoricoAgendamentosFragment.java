@@ -62,12 +62,12 @@ public class HistoricoAgendamentosFragment extends Fragment {
 
         Connection conexao = ConexaoMySQL.conectar();
         if (conexao != null) {
-            // SQL com JOIN para buscar o nome do pet e o texto do horário
-            String sql = "SELECT a.*, p.nome as nome_pet, h.horario as texto_horario FROM agendamentos a " +
-                         "JOIN pets p ON a.id_pet = p.id_pet " +
+            // SQL com JOIN para buscar o nome do serviço do salão e o texto do horário
+            String sql = "SELECT a.*, s.nome_servico as nome_servico, h.horario as texto_horario FROM tb_agendas a " +
+                         "JOIN tb_servicos s ON a.id_servico = s.id_servico " +
                          "JOIN horarios_disponiveis h ON a.id_horario = h.id_horario " +
-                         "WHERE p.id_usuario = ? " +
-                         "ORDER BY a.data_agendamento DESC, h.horario DESC";
+                         "WHERE a.id_cliente = ? " +
+                         "ORDER BY a.data_aula DESC, h.horario DESC";
             try {
                 PreparedStatement ps = conexao.prepareStatement(sql);
                 ps.setInt(1, idUsuario);
@@ -75,12 +75,12 @@ public class HistoricoAgendamentosFragment extends Fragment {
 
                 while (rs.next()) {
                     agendamentos.add(new Agendamento(
-                            rs.getInt("id_agendamento"),
-                            rs.getString("nome_pet"),
-                            rs.getString("servico"),
-                            rs.getString("data_agendamento"),
+                            rs.getInt("id_agenda"),
+                            rs.getString("nome_servico"),
+                            rs.getString("tipo_pratica"), // dump original usa tipo_pratica como campo descritivo
+                            rs.getString("data_aula"),
                             rs.getString("texto_horario"),
-                            rs.getString("status")
+                            rs.getString("status_agenda")
                     ));
                 }
 
@@ -119,8 +119,8 @@ public class HistoricoAgendamentosFragment extends Fragment {
         @Override
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             Agendamento item = list.get(position);
-            holder.binding.tvHistoryPetName.setText(item.getNomePet());
-            holder.binding.tvHistoryService.setText(item.getServico());
+            holder.binding.tvHistoryPetName.setText(item.getServicoNome());
+            holder.binding.tvHistoryService.setText(item.getTipoPratica());
             holder.binding.tvHistoryDateTime.setText(item.getData() + " às " + item.getHorario());
             holder.binding.tvHistoryStatus.setText(item.getStatus());
 
