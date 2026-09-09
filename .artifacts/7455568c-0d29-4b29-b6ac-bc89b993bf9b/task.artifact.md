@@ -1,4 +1,5 @@
-- [x] Restaurar layout de data única em `activity_admin.xml`
-- [x] Implementar seletor de data e salvamento individual em `AdminActivity.java`
-- [x] Remover arquivo `item_admin_day.xml`
-- [x] Verificar consistência no calendário do cliente
+- [ ] Configurar `ConexaoMySQL.java` para o banco do salão
+- [ ] Implementar modelo `Servico.java` e atualizar `Agendamento.java`
+- [ ] Atualizar `activity_admin.xml` e `AdminActivity.java` (Design unificado Data/Hora)
+- [ ] Atualizar `activity_agendamento.xml` e `AgendamentoActivity.java` (Filtro por `tb_horarios_por_dia`)
+- [ ] Aplicar identidade visual Senac (Cores e Logos)

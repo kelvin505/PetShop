@@ -5,29 +5,41 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.MenuItem;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.graphics.Insets;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.petshop.ConexaoMySQL;
+import com.example.petshop.R;
 import com.example.petshop.databinding.ActivityAdminBinding;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.List;
 import java.util.Locale;
 
 public class AdminActivity extends AppCompatActivity {
 
     private ActivityAdminBinding binding;
+    private String selectedDateStr;
     private Calendar calendar = Calendar.getInstance();
+    private List<ActiveTime> activeTimes = new ArrayList<>();
+    private ActiveTimeAdapter adapter;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -55,12 +67,15 @@ public class AdminActivity extends AppCompatActivity {
             return insets;
         });
 
-        // Configurar seletor de data
+        // Configurar Lista de Horários Ativos
+        adapter = new ActiveTimeAdapter(activeTimes);
+        binding.rvTimeLinks.setAdapter(adapter);
+
+        // Seletores de Data
         binding.tilAdminDate.setEndIconOnClickListener(v -> showDatePicker());
         binding.etAdminDate.setOnClickListener(v -> showDatePicker());
 
-        binding.btnSaveCalendar.setOnClickListener(v -> saveCalendarRule());
-        binding.btnSaveTimeSlot.setOnClickListener(v -> saveTimeSlot());
+        binding.btnSaveCalendar.setOnClickListener(v -> saveSchedule());
         binding.btnManageUsers.setOnClickListener(v -> {
              Intent intent = new Intent(this, ManageUsersActivity.class);
              startActivity(intent);
@@ -69,64 +84,150 @@ public class AdminActivity extends AppCompatActivity {
 
     private void showDatePicker() {
         new DatePickerDialog(this, (view, year, month, dayOfMonth) -> {
-            String selectedDate = String.format(Locale.getDefault(), "%04d-%02d-%02d", year, month + 1, dayOfMonth);
-            binding.etAdminDate.setText(selectedDate);
+            selectedDateStr = String.format(Locale.getDefault(), "%04d-%02d-%02d", year, month + 1, dayOfMonth);
+            binding.etAdminDate.setText(selectedDateStr);
+            
+            // Carregar status e horários configurados para esta data
+            carregarDadosData(selectedDateStr);
+            
         }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH)).show();
     }
 
-    private void saveCalendarRule() {
-        String data = binding.etAdminDate.getText().toString();
-        boolean possuiAtendimento = binding.switchHasAtendimento.isChecked();
-
-        if (data.isEmpty()) {
-            Toast.makeText(this, "Selecione uma data", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
+    private void carregarDadosData(String data) {
         Connection conexao = ConexaoMySQL.conectar();
         if (conexao != null) {
-            String sql = "INSERT INTO controle_calendario (data, possui_atendimento) VALUES (?, ?) " +
-                         "ON DUPLICATE KEY UPDATE possui_atendimento = VALUES(possui_atendimento)";
             try {
-                PreparedStatement ps = conexao.prepareStatement(sql);
-                ps.setString(1, data);
-                ps.setBoolean(2, possuiAtendimento);
-                ps.executeUpdate();
-                Toast.makeText(this, "Regra salva para " + data, Toast.LENGTH_SHORT).show();
-                ps.close();
+                // 1. Status do Dia (Verde/Vermelho)
+                String sqlStatus = "SELECT possui_atendimento FROM controle_calendario WHERE data = ?";
+                PreparedStatement psStatus = conexao.prepareStatement(sqlStatus);
+                psStatus.setString(1, data);
+                ResultSet rsStatus = psStatus.executeQuery();
+                if (rsStatus.next()) {
+                    binding.switchHasAtendimento.setChecked(rsStatus.getBoolean("possui_atendimento"));
+                } else {
+                    binding.switchHasAtendimento.setChecked(true); // Padrão
+                }
+                rsStatus.close(); psStatus.close();
+
+                // 2. Horários Ativos para esta Data
+                String sqlTimes = "SELECT th.id_horario_dia, h.horario, h.vagas_limite FROM tb_horarios_por_dia th " +
+                                 "JOIN horarios_disponiveis h ON th.id_horario = h.id_horario " +
+                                 "WHERE th.data = ? ORDER BY h.horario ASC";
+                PreparedStatement psTimes = conexao.prepareStatement(sqlTimes);
+                psTimes.setString(1, data);
+                ResultSet rsTimes = psTimes.executeQuery();
+                
+                activeTimes.clear();
+                while (rsTimes.next()) {
+                    activeTimes.add(new ActiveTime(
+                        rsTimes.getInt("id_horario_dia"),
+                        rsTimes.getString("horario"),
+                        rsTimes.getInt("vagas_limite")
+                    ));
+                }
+                adapter.notifyDataSetChanged();
+                rsTimes.close(); psTimes.close();
+                
                 ConexaoMySQL.fecharConexao(conexao);
-            } catch (SQLException e) {
-                Toast.makeText(this, "Erro ao salvar regra", Toast.LENGTH_SHORT).show();
+            } catch (SQLException e) { 
+                Toast.makeText(this, "Erro ao carregar dados: " + e.getMessage(), Toast.LENGTH_LONG).show();
             }
         }
     }
 
-    private void saveTimeSlot() {
-        String horario = binding.etAdminTime.getText().toString();
-        String vagasStr = binding.etAdminVagas.getText().toString();
-
-        if (horario.isEmpty() || vagasStr.isEmpty()) {
-            Toast.makeText(this, "Preencha horário e vagas", Toast.LENGTH_SHORT).show();
+    private void saveSchedule() {
+        if (selectedDateStr == null || selectedDateStr.isEmpty()) {
+            Toast.makeText(this, "Selecione uma data no calendário", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        // Garantir formato HH:mm:ss para o MySQL
-        if (horario.length() == 5) horario += ":00";
+        String time = binding.etAdminTime.getText().toString().trim();
+        String vacancies = binding.etAdminVagas.getText().toString().trim();
 
         Connection conexao = ConexaoMySQL.conectar();
         if (conexao != null) {
-            String sql = "INSERT INTO horarios_disponiveis (horario, vagas_limite) VALUES (?, ?) " +
-                         "ON DUPLICATE KEY UPDATE vagas_limite = VALUES(vagas_limite)";
             try {
+                conexao.setAutoCommit(false);
+
+                // 1. Salvar/Atualizar status do dia
+                String sqlDay = "INSERT INTO controle_calendario (data, possui_atendimento) VALUES (?, ?) " +
+                                "ON DUPLICATE KEY UPDATE possui_atendimento = VALUES(possui_atendimento)";
+                PreparedStatement psDay = conexao.prepareStatement(sqlDay);
+                psDay.setString(1, selectedDateStr);
+                psDay.setBoolean(2, binding.switchHasAtendimento.isChecked());
+                psDay.executeUpdate();
+                psDay.close();
+
+                // 2. Se informou horário, salvar e vincular ao dia
+                if (!time.isEmpty() && !vacancies.isEmpty()) {
+                    if (time.length() == 5) time += ":00";
+
+                    // Inserir ou atualizar limite do horário modelo
+                    String sqlH = "INSERT INTO horarios_disponiveis (horario, vagas_limite) VALUES (?, ?) " +
+                                 "ON DUPLICATE KEY UPDATE vagas_limite = VALUES(vagas_limite)";
+                    PreparedStatement psH = conexao.prepareStatement(sqlH, PreparedStatement.RETURN_GENERATED_KEYS);
+                    psH.setString(1, time);
+                    psH.setInt(2, Integer.parseInt(vacancies));
+                    psH.executeUpdate();
+                    
+                    int idH = -1;
+                    ResultSet rsH = psH.getGeneratedKeys();
+                    if (rsH.next()) {
+                        idH = rsH.getInt(1);
+                    } else {
+                        // Se não gerou chave (já existia), buscar o ID existente
+                        PreparedStatement psFind = conexao.prepareStatement("SELECT id_horario FROM horarios_disponiveis WHERE horario = ?");
+                        psFind.setString(1, time);
+                        ResultSet rsF = psFind.executeQuery();
+                        if (rsF.next()) idH = rsF.getInt(1);
+                        rsF.close(); psFind.close();
+                    }
+                    rsH.close(); psH.close();
+
+                    // Criar o vínculo na tabela tb_horarios_por_dia
+                    if (idH != -1) {
+                        String sqlLink = "INSERT IGNORE INTO tb_horarios_por_dia (data, id_horario) VALUES (?, ?)";
+                        PreparedStatement psL = conexao.prepareStatement(sqlLink);
+                        psL.setString(1, selectedDateStr);
+                        psL.setInt(2, idH);
+                        psL.executeUpdate();
+                        psL.close();
+                    }
+                    
+                    // Limpar campos de horário para nova inserção
+                    binding.etAdminTime.setText("");
+                    binding.etAdminVagas.setText("");
+                }
+
+                conexao.commit();
+                Toast.makeText(this, "Configuração salva com sucesso!", Toast.LENGTH_SHORT).show();
+                
+                // Recarregar lista
+                carregarDadosData(selectedDateStr);
+                
+                ConexaoMySQL.fecharConexao(conexao);
+            } catch (SQLException e) {
+                try { conexao.rollback(); } catch (SQLException ex) { ex.printStackTrace(); }
+                Toast.makeText(this, "Erro ao salvar: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    private void deleteTimeFromDay(int idHorarioDia) {
+        Connection conexao = ConexaoMySQL.conectar();
+        if (conexao != null) {
+            try {
+                String sql = "DELETE FROM tb_horarios_por_dia WHERE id_horario_dia = ?";
                 PreparedStatement ps = conexao.prepareStatement(sql);
-                ps.setString(1, horario);
-                ps.setInt(2, Integer.parseInt(vagasStr));
-                ps.executeUpdate();
-                Toast.makeText(this, "Horário e vagas salvos!", Toast.LENGTH_SHORT).show();
+                ps.setInt(1, idHorarioDia);
+                if (ps.executeUpdate() > 0) {
+                    Toast.makeText(this, "Horário removido deste dia!", Toast.LENGTH_SHORT).show();
+                    carregarDadosData(selectedDateStr);
+                }
                 ps.close();
                 ConexaoMySQL.fecharConexao(conexao);
             } catch (SQLException e) {
-                Toast.makeText(this, "Erro ao salvar horário", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Erro ao excluir: " + e.getMessage(), Toast.LENGTH_SHORT).show();
             }
         }
     }
@@ -138,5 +239,53 @@ public class AdminActivity extends AppCompatActivity {
             return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    // Modelo para a lista de horários ativos
+    class ActiveTime {
+        int idLink;
+        String time;
+        int vacancies;
+        ActiveTime(int id, String t, int v) {
+            this.idLink = id;
+            this.time = t;
+            this.vacancies = v;
+        }
+    }
+
+    // Adapter para mostrar os horários do dia com botão de excluir
+    class ActiveTimeAdapter extends RecyclerView.Adapter<ActiveTimeAdapter.ViewHolder> {
+        private List<ActiveTime> list;
+        ActiveTimeAdapter(List<ActiveTime> list) { this.list = list; }
+
+        @NonNull
+        @Override
+        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_time_link_delete, parent, false);
+            return new ViewHolder(v);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+            ActiveTime item = list.get(position);
+            // Formatar horário para HH:mm
+            String displayTime = item.time.length() > 5 ? item.time.substring(0, 5) : item.time;
+            holder.tv.setText(displayTime + " (" + item.vacancies + " vagas)");
+            
+            holder.btnDel.setOnClickListener(v -> deleteTimeFromDay(item.idLink));
+        }
+
+        @Override
+        public int getItemCount() { return list.size(); }
+
+        class ViewHolder extends RecyclerView.ViewHolder {
+            TextView tv;
+            View btnDel;
+            ViewHolder(View v) {
+                super(v);
+                tv = v.findViewById(R.id.tvTimeValue);
+                btnDel = v.findViewById(R.id.ivDeleteTime);
+            }
+        }
     }
 }

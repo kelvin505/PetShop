@@ -27,7 +27,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.example.petshop.ConexaoMySQL;
 import com.example.petshop.R;
 import com.example.petshop.databinding.ActivityAgendamentoBinding;
-import com.example.petshop.ui.PetsList.Pet;
+import com.example.petshop.ui.PetsList.Servico;
 import com.prolificinteractive.materialcalendarview.CalendarDay;
 import com.prolificinteractive.materialcalendarview.DayViewDecorator;
 import com.prolificinteractive.materialcalendarview.DayViewFacade;
@@ -47,8 +47,8 @@ import java.util.Locale;
 public class AgendamentoActivity extends AppCompatActivity {
 
     private ActivityAgendamentoBinding binding;
-    private List<Pet> petList = new ArrayList<>();
-    private List<String> petNames = new ArrayList<>();
+    private List<Servico> serviceList = new ArrayList<>();
+    private List<String> serviceNames = new ArrayList<>();
     private List<Horario> slotList = new ArrayList<>();
     private HashSet<CalendarDay> diasDisponiveis = new HashSet<>();
     private HashSet<CalendarDay> diasIndisponiveis = new HashSet<>();
@@ -184,129 +184,86 @@ public class AgendamentoActivity extends AppCompatActivity {
     private void carregarPets() {
         SharedPreferences preferences = getSharedPreferences("user_prefs", Context.MODE_PRIVATE);
         int idUsuario = preferences.getInt("id_usuario", -1);
-
         if (idUsuario == -1) return;
 
         Connection conexao = ConexaoMySQL.conectar();
         if (conexao != null) {
             String sql = "SELECT * FROM pets WHERE id_usuario = ?";
             try {
-                PreparedStatement preparedStatement = conexao.prepareStatement(sql);
-                preparedStatement.setInt(1, idUsuario);
-                ResultSet resultSet = preparedStatement.executeQuery();
-
-                petNames.clear();
-                petList.clear();
-                while (resultSet.next()) {
-                    Pet pet = new Pet(
-                            resultSet.getInt("id_pet"),
-                            resultSet.getInt("id_usuario"),
-                            resultSet.getString("nome"),
-                            resultSet.getString("especie"),
-                            resultSet.getString("raca"),
-                            resultSet.getInt("idade")
-                    );
-                    petList.add(pet);
-                    petNames.add(pet.getNome());
+                PreparedStatement ps = conexao.prepareStatement(sql);
+                ps.setInt(1, idUsuario);
+                ResultSet rs = ps.executeQuery();
+                serviceNames.clear();
+                serviceList.clear(); // Usando serviceList para armazenar IDs de Pets temporariamente
+                while (rs.next()) {
+                    serviceNames.add(rs.getString("nome"));
+                    // Criando um objeto Servico fake para carregar o ID do Pet
+                    serviceList.add(new Servico(rs.getInt("id_pet"), rs.getString("nome"), "", "", ""));
                 }
-
-                ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, petNames);
+                ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, serviceNames);
                 adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
                 binding.spPets.setAdapter(adapter);
-
-                resultSet.close();
-                preparedStatement.close();
+                rs.close(); ps.close();
                 ConexaoMySQL.fecharConexao(conexao);
-
-            } catch (SQLException e) {
-                Toast.makeText(this, "Erro ao carregar pets: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-            }
+            } catch (SQLException e) { e.printStackTrace(); }
         }
     }
 
     private void carregarHorariosDisponiveis(String data) {
         Connection conexao = ConexaoMySQL.conectar();
         if (conexao != null) {
+            // Query ajustada para as tabelas de Pet Shop + amarração
             String sql = "SELECT h.id_horario, h.horario, (h.vagas_limite - IFNULL(a.ocupados, 0)) as vagas_restantes " +
-                         "FROM horarios_disponiveis h " +
+                         "FROM tb_horarios_por_dia th " +
+                         "JOIN horarios_disponiveis h ON th.id_horario = h.id_horario " +
                          "LEFT JOIN (SELECT id_horario, COUNT(*) as ocupados FROM agendamentos " +
                          "WHERE data_agendamento = ? AND status != 'Cancelado' GROUP BY id_horario) a " +
                          "ON h.id_horario = a.id_horario " +
-                         "WHERE IFNULL(a.ocupados, 0) < h.vagas_limite";
+                         "WHERE th.data = ? AND IFNULL(a.ocupados, 0) < h.vagas_limite";
             try {
                 PreparedStatement ps = conexao.prepareStatement(sql);
                 ps.setString(1, data);
+                ps.setString(2, data);
                 ResultSet rs = ps.executeQuery();
-
                 slotList.clear();
                 while (rs.next()) {
-                    slotList.add(new Horario(
-                            rs.getInt("id_horario"), 
-                            rs.getString("horario"),
-                            rs.getInt("vagas_restantes")
-                    ));
+                    slotList.add(new Horario(rs.getInt("id_horario"), rs.getString("horario"), rs.getInt("vagas_restantes")));
                 }
-
                 ArrayAdapter<Horario> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, slotList);
                 adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
                 binding.spTimes.setAdapter(adapter);
-
-                rs.close();
-                ps.close();
+                rs.close(); ps.close();
                 ConexaoMySQL.fecharConexao(conexao);
-            } catch (SQLException e) {
-                Toast.makeText(this, "Erro ao carregar horários: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-            }
+            } catch (SQLException e) { e.printStackTrace(); }
         }
     }
 
     private void confirmarAgendamento() {
-        if (petList.isEmpty()) {
-            Toast.makeText(this, "Cadastre um pet primeiro", Toast.LENGTH_SHORT).show();
+        if (serviceList.isEmpty() || slotList.isEmpty()) {
+            Toast.makeText(this, "Selecione o Pet e o Horário", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        if (slotList.isEmpty()) {
-            Toast.makeText(this, "Não há horários disponíveis para esta data", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        int petIndex = binding.spPets.getSelectedItemPosition();
-        int idPet = petList.get(petIndex).getId();
-        
-        int slotIndex = binding.spTimes.getSelectedItemPosition();
-        int idHorario = slotList.get(slotIndex).getId();
-        
-        String servico = binding.spServices.getSelectedItem().toString();
+        int petId = serviceList.get(binding.spPets.getSelectedItemPosition()).getId();
+        int slotId = slotList.get(binding.spTimes.getSelectedItemPosition()).getId();
+        String servicoStr = binding.spServices.getSelectedItem().toString();
         String data = binding.etDate.getText().toString().trim();
-
-        if (data.isEmpty()) {
-            Toast.makeText(this, "Selecione ou digite uma data", Toast.LENGTH_SHORT).show();
-            return;
-        }
 
         Connection conexao = ConexaoMySQL.conectar();
         if (conexao != null) {
             String sql = "INSERT INTO agendamentos (id_pet, id_horario, servico, data_agendamento) VALUES (?, ?, ?, ?)";
             try {
-                PreparedStatement preparedStatement = conexao.prepareStatement(sql);
-                preparedStatement.setInt(1, idPet);
-                preparedStatement.setInt(2, idHorario);
-                preparedStatement.setString(3, servico);
-                preparedStatement.setString(4, data);
-
-                int rows = preparedStatement.executeUpdate();
-                if (rows > 0) {
+                PreparedStatement ps = conexao.prepareStatement(sql);
+                ps.setInt(1, petId);
+                ps.setInt(2, slotId);
+                ps.setString(3, servicoStr);
+                ps.setString(4, data);
+                if (ps.executeUpdate() > 0) {
                     Toast.makeText(this, "Agendamento realizado!", Toast.LENGTH_SHORT).show();
                     finish();
                 }
-
-                preparedStatement.close();
-                ConexaoMySQL.fecharConexao(conexao);
-
-            } catch (SQLException e) {
-                Toast.makeText(this, "Erro ao agendar: " + e.getMessage(), Toast.LENGTH_LONG).show();
-            }
+                ps.close(); ConexaoMySQL.fecharConexao(conexao);
+            } catch (SQLException e) { Toast.makeText(this, "Erro: " + e.getMessage(), Toast.LENGTH_LONG).show(); }
         }
     }
 
